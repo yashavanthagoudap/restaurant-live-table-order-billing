@@ -1,0 +1,13 @@
+Django==4.2.7
+
+# Forms & UI
+django-crispy-forms==2.1
+crispy-bootstrap5==0.7
+
+# Background tasks
+celery==5.3.6
+django-celery-beat==2.5.0
+redis==5.0.1
+
+# Optional but useful (safe to include)
+python-dotenv==1.0.0
