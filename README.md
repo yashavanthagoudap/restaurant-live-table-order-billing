@@ -1,89 +1,201 @@
-# 🍽️ Restaurant Live Table Order & Billing System
+# Restaurant Live Table Order & Billing System
 
-A Django-based restaurant management system that provides real-time visibility into table occupancy, menu orders, and billing workflows with role-based access for staff.
+## Overview
+A Django-based restaurant management system that provides real-time visibility into
+table occupancy, menu orders, and billing workflows with role-based access for staff.
 
-The system is designed with clean architecture, data integrity, and production-safe patterns in mind.
-
-
-## 🚀 Features
-- **Live Table Management**: Real-time status tracking (**Available**, **Occupied**, **Bill Requested**, **Closed**).
-- **Order Lifecycle**: Full tracking from **Placed** → **In Kitchen** → **Served**.
-- **Automation**: Automatic table occupancy handling on order creation and automatic table reset after payment.
-- **Billing Engine**: Integrated tax calculation and secure payment processing.
-- **Role-Based Access (RBAC)**: Dedicated groups and permissions for **Waiters**, **Cashiers**, and **Managers**.
-- **Background Tasks**: Celery-powered alerts for pending bills to maintain operational awareness.
+The project is designed with a focus on clean architecture, data integrity, and
+production-safe backend practices rather than UI complexity.
 
 
-## 💻 Tech Stack
-| Component | Technology |
-| **Backend** | Django 4.2 |
-| **Database** | SQLite (Default) |
-| **Background Tasks** | Celery |
-| **UI** | Django Admin |
+## Features
+- Live table management with status tracking (Available, Occupied, Bill Requested, Closed)
+- Menu and order management with support for multiple items and quantities
+- Automatic table occupancy handling when an order is placed
+- Billing with item-level calculation, tax, and payment handling
+- Automatic table status reset after successful payment
+- Role-based access control (Waiter, Cashier, Manager)
+- Background task for monitoring pending bills (Celery)
 
 
-## ⚙️ Setup Instructions
+## Tech Stack
+- **Backend**: Django 4.2
+- **Database**: SQLite (default)
+- **Background Tasks**: Celery
+- **UI**: Django Admin
 
-Follow these steps to get the development environment running:
+
+## Project Setup
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/yashavanthagoudap/restaurant-live-table-order-billing.git
+cd restaurant-live-table-order-billing
+````
+
+### 2. Create and Activate Virtual Environment
 
 ```bash
-# 1. Create and activate virtual environment
 python -m venv venv
-venv\Scripts\activate  # Windows
-# source venv/bin/activate # Linux/Mac
-
-# 2. Install dependencies
-pip install -r requirements.txt
-
-# 3. Setup Database
-python manage.py migrate
-python manage.py createsuperuser
-
-# 4. Start the server
-python manage.py runserver
-
+venv\Scripts\activate   # Windows
+# source venv/bin/activate  # Linux / Mac
 ```
 
-> **Access the application at:** [http://127.0.0.1:8000/admin](http://127.0.0.1:8000/admin)
+### 3. Install Dependencies
 
+```bash
+pip install -r requirements.txt
+```
 
-## 🔑 Demo Credentials
+### 4. Apply Database Migrations
 
-| Role | Username | Password |
-| **Waiter** | `waiter` | `waiter123` |
-| **Cashier** | `cashier` | `cashier123` |
-| **Manager** | `manager` | `manager123` |
+```bash
+python manage.py migrate
+```
 
+### 5. Create Superuser
 
-## 🏛️ Architecture & Design Decisions
+```bash
+python manage.py createsuperuser
+```
 
-1. **Modular Django Apps**: Responsibilities are separated into `tables`, `menu`, `orders`, and `billing` apps to improve clarity and scalability.
-2. **Service Layer Pattern**: Business logic (billing calculations, payment handling) is implemented in service modules rather than models to keep models lightweight and improve testability.
-3. **Enums with TextChoices**: Django `TextChoices` are used for table and order statuses to avoid magic strings and ensure safe state transitions.
-4. **Database-Level Integrity**: Enforced via `CheckConstraint`, `UniqueConstraint`, and indexes for correctness and performance.
-5. **Atomic Transactions**: Billing payments and table state updates are wrapped in database transactions to guarantee consistency and prevent partial updates.
-6. **Monetary Precision**: All financial calculations use Python `Decimal` to avoid floating-point precision issues.
+### 6. Run the Development Server
 
+```bash
+python manage.py runserver
+```
 
-## 🔄 Workflow Overview
+Access the application at:
 
-1. **Configuration**: Manager configures tables and menu items in the admin panel.
-2. **Order Entry**: Waiter places an order for a table; the table automatically moves to **OCCUPIED**.
-3. **Kitchen Flow**: Orders progress through the lifecycle: **PLACED** → **IN_KITCHEN** → **SERVED**.
-4. **Billing**: Cashier generates a bill which calculates the total including tax.
-5. **Payment**: Payment is marked as **PAID** using an atomic transaction.
-6. **Auto-Reset**: The table status resets to **AVAILABLE** automatically upon successful payment.
+```
+http://127.0.0.1:8000/admin
+```
 
+## Demo Credentials
 
-## 📈 Future Improvements
-
-* **REST APIs**: Integration using Django REST Framework (DRF).
-* **Real-time Dashboard**: Live table updates using Django Channels and WebSockets.
-* **Invoicing**: PDF bill export functionality.
-* **Containerization**: Full Dockerized deployment setup.
+| Role    | Username | Password   |
+| ------- | -------- | ---------- |
+| Waiter  | waiter   | waiter123  |
+| Cashier | cashier  | cashier123 |
+| Manager | manager  | manager123 |
 
 ---
 
-## ⚙️ Background Task
+## How to Use the System
 
-A Celery background task periodically checks for bills that remain in a pending state and logs alerts for operational awareness.
+### Manager
+
+* Create and manage tables
+* Create and manage menu items
+* View orders and billing information
+
+### Waiter
+
+* Create orders for tables
+* Add multiple menu items with quantities
+* Update order status (Placed → In Kitchen → Served)
+
+### Cashier
+
+* Generate bills for tables
+* Calculate totals and tax
+* Mark bills as paid
+
+---
+
+## Billing Details
+
+Billing is generated at the table level.
+When a bill is created, the system dynamically derives bill items from all
+`OrderItem` records associated with the table.
+
+Each bill includes:
+
+* Menu items
+* Quantities per item
+* Subtotal
+* Flat tax (5%)
+* Final total amount
+
+Bill items and quantities are fetched from the related `OrderItem` records at billing
+time, ensuring consistency between orders and billing data.
+
+
+## Table Status Update After Payment
+
+When a bill is marked as **PAID**, the system automatically resets the corresponding
+table status back to **AVAILABLE**.
+
+This operation is handled using an **atomic database transaction** to ensure that:
+
+* The bill status update
+* The table status reset
+
+both succeed together, preventing inconsistent states.
+
+
+## Background Task / Notifications
+
+A background task is implemented using **Celery** to periodically check for bills
+that remain in a **PENDING** state.
+
+This task demonstrates background processing capability by logging pending bill alerts.
+In a production setup, this can be extended to trigger email or in-app notifications
+for staff or managers.
+
+
+## Architecture & Design Decisions
+
+* **Modular Django Apps**
+  The project is structured into `tables`, `menu`, `orders`, and `billing` apps to
+  separate concerns and improve maintainability.
+
+* **Service Layer Pattern**
+  Business logic such as billing calculation and payment handling is implemented in
+  service modules instead of models to keep models lightweight and testable.
+
+* **Enums with TextChoices**
+  Django `TextChoices` are used for table and order statuses to avoid magic strings
+  and ensure safer state transitions.
+
+* **Database-Level Integrity**
+  Database constraints (`CheckConstraint`, `UniqueConstraint`) and indexes are used
+  to enforce data correctness and improve query performance.
+
+* **Atomic Transactions**
+  Billing payment and table reset operations are wrapped in database transactions
+  to guarantee consistency during failures.
+
+* **Role-Based Access Control (RBAC)**
+  Implemented using Django Groups and permissions for Waiter, Cashier, and Manager roles.
+
+* **Monetary Precision**
+  All financial calculations use Python `Decimal` to avoid floating-point precision issues.
+
+
+
+## Workflow Overview
+
+1. Manager configures tables and menu items.
+2. Waiter places an order for a table (table automatically moves to **OCCUPIED**).
+3. Orders progress through **PLACED → IN_KITCHEN → SERVED**.
+4. Cashier generates a bill and calculates total including tax.
+5. Payment is marked as **PAID** using an atomic transaction.
+6. Table status resets to **AVAILABLE** automatically.
+
+
+## Alignment With Assignment Requirements
+
+* **Table Management**: Implemented with live status tracking and automatic transitions
+* **Menu & Orders**: Orders support multiple items and quantities
+* **Billing**: Item-based billing with tax calculation and payment handling
+* **Role-Based Access**: Waiter, Cashier, and Manager via Django RBAC
+* **Background Processing**: Implemented using Celery
+
+
+## Future Improvements
+
+* REST APIs using Django REST Framework
+* Real-time table dashboard using Django Channels
+* PDF bill export
+* Dockerized deployment
